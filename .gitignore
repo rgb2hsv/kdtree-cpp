@@ -68,3 +68,5 @@ Thumbs.db
 
 # Docs output (optional local Doxygen)
 build-doc/
+CMakeUserPresets.json
+test_package/build/

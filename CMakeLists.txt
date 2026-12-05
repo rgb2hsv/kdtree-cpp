@@ -14,7 +14,15 @@ add_library(libkdtree INTERFACE)
 add_library(libkdtree::libkdtree ALIAS libkdtree)
 target_compile_features(libkdtree INTERFACE cxx_std_20)
 target_include_directories(libkdtree INTERFACE
-    "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/src>")
+    "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/src>"
+    "$<INSTALL_INTERFACE:include>")
+
+# Conan packaging (conanfile.py sets this ON): GoogleTest comes from find_package instead of FetchContent.
+option(LIBKDTREE_USE_CONAN "Take dependencies from find_package (Conan) instead of fetching them" OFF)
+
+include(GNUInstallDirs)
+file(GLOB LIBKDTREE_HEADERS "${CMAKE_CURRENT_SOURCE_DIR}/src/*.hpp")
+install(FILES ${LIBKDTREE_HEADERS} DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
 
 # -----------------------------------------------------------------------------
 # GoogleTest (FetchContent)
@@ -23,15 +31,19 @@ include(FetchContent)
 set(LIBKDTREE_BUILD_TESTS ON CACHE BOOL "Build libkdtree unit tests")
 
 if(LIBKDTREE_BUILD_TESTS)
-    set(gtest_force_shared_crt ON CACHE BOOL "" FORCE)
+    if(LIBKDTREE_USE_CONAN)
+        find_package(GTest REQUIRED CONFIG)
+    else()
+        set(gtest_force_shared_crt ON CACHE BOOL "" FORCE)
 
-    FetchContent_Declare(
-        googletest
-        GIT_REPOSITORY https://github.com/google/googletest.git
-        GIT_TAG        v1.14.0
-        GIT_SHALLOW    TRUE
-    )
-    FetchContent_MakeAvailable(googletest)
+        FetchContent_Declare(
+            googletest
+            GIT_REPOSITORY https://github.com/google/googletest.git
+            GIT_TAG        v1.14.0
+            GIT_SHALLOW    TRUE
+        )
+        FetchContent_MakeAvailable(googletest)
+    endif()
 
     enable_testing()
     include(GoogleTest)
